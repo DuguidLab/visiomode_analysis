@@ -6,7 +6,7 @@ Analysis library and CLI for behavioural session data recorded with [Visiomode](
 
 - **Session summaries:** quickly summarise session stats, including signal detection theory metrics.
 - **HTML reports:** standalone, self-contained session reports with embedded Plotly figures.
-- **GLM regressors:** event regressors (stimulus/response/reward windows) aligned to an external timestamp series, such as imaging frame timestamps or electrophysiology acquisition rates.
+- **GLM regressors:** event regressors (stimulus/response/reward windows) aligned to an external timestamp series, such as imaging frame timestamps or electrophysiology acquisition rates or timestamps.
 - **Subject-level and cohort-level analysis:** combine per-session trial summaries into a single per-subject summary CSV, as well as group-level analysis across subjects.
 
 ## Installation
@@ -39,20 +39,11 @@ This creates a `.venv` with the package, its dependencies and the development to
 
 The package installs a `visiomode-analysis` command with five subcommands: `session`, `regressors`, `session-start-time`, `subject`, and `group`.
 
-**Process a single session** — generates an HTML report and a trials CSV:
+**Process a single session** to generate an HTML report and a trials CSV:
 
 ```bash
 visiomode-analysis session path/to/sub-01_exp-myexperiment_ses-20260101_behaviour-gonogo.json -o output/
 ```
-
-Skip the HTML report, or generate GLM regressors alongside it, with:
-
-```bash
-visiomode-analysis session path/to/session.json -o output/ --no-report
-visiomode-analysis session path/to/session.json -o output/ --with-regressors --regressor-timestamps frame_times.csv
-```
-
-**Lever push durations.** If a `sub-<id>_exp-<experiment>_ses-<date>_lever-durations.csv` file (columns `push_id`, `duration` in ms) sits next to the session JSON, `session` matches each push to its lever push trial (precued trials, hits and false alarms, in trial order) and adds a `lever_duration` column to the trials CSV. 
 
 **Generate regressors** for an already-processed session, aligned to an external timestamp series:
 
@@ -62,19 +53,12 @@ visiomode-analysis regressors path/to/session.json -o output/ --regressor-timest
 
 `--regressor-timestamps` accepts a CSV or TXT of absolute ISO timestamps, or a mesoscopy H5 (from `mesoscopy align`) whose `/timestamps_aligned` dataset is already relative to behaviour start. For H5 input the dataset's `session_start_time` attribute must match the session's `timestamp`. The output `.npz` holds `regressors`, `labels`, `timestamps`, `trial_idx`, `session_start_time` and `behaviour_session`.
 
-**Print the session start time** (the JSON `timestamp` key), e.g. for aligning an imaging recording:
 
-```bash
-visiomode-analysis session-start-time path/to/session.json
-```
-
-**Collate a subject's sessions** — combines every `*trials.csv` file in a directory (as produced by `session`) into one subject-level summary CSV:
+**Collate a subject's sessions** to combine every `*trials.csv` file in a directory (as produced by `session`) into one subject-level summary CSV:
 
 ```bash
 visiomode-analysis subject path/to/subject_dir/ -o output/
 ```
-
-When the trials CSVs have a `lever_duration` column, the summary also reports `lever_duration_<mean|median|sd|iqr>[_<subset>][_wc]` (in ms) for all lever pushes and for the `cued`, `hits`, `false_alarms` and `precued` subsets, with `_wc` variants that include correction trials. These columns are omitted if no session has lever durations.
 
 Run `visiomode-analysis --help` or `visiomode-analysis <command> --help` for full option details.
 
@@ -108,7 +92,7 @@ Metadata encoded in the filename takes precedence over the same fields in the JS
 src/visiomode_analysis/
 ├── __init__.py          # top-level Click CLI group, wires up subcommands
 ├── session/              # Session-level statistics
-│   ├── __init__.py       # JSON → trials DataFrame, metadata, summaries, report/regressor generation
+│   ├── __init__.py       # JSON trials parse, metadata, summaries, report/regressor generation
 │   ├── metrics.py         # signal-detection-theory statistics 
 │   ├── plots.py           # Plotly figure builders
 │   └── regressor.py       # per-protocol GLM regressor construction
@@ -125,7 +109,7 @@ src/visiomode_analysis/
 
 ## Development
 
-Common dev tasks are wrapped in a `Makefile`; run `make` on its own to list them.
+Common dev tasks use `make`.
 
 ```bash
 # Run the test suite
@@ -147,8 +131,6 @@ make check
 # Build the sdist and wheel
 make build
 ```
-
-Each target is a wrapper around the equivalent `uv run` command (`make test` is `uv run pytest`), you can just call uv directly if you so please.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute and raise issues. See [CHANGELOG.md](CHANGELOG.md) for release notes.
 
